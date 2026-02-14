@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dictionary Attack Demo | Ciberseguridad</title>
+  <meta name="description" content="Demostración educativa de ataques de diccionario - Ciberseguridad CETYS Universidad">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <span class="header-icon">🛡️</span>
+      <span class="badge">DEMO EDUCATIVA</span>
+      <h1>&gt;_ Dictionary Attack Simulator</h1>
+      <p>Demostración de cómo funcionan los ataques de diccionario. Registra usuarios, almacena contraseñas como hashes SHA-256, y luego usa un script de Python para intentar descubrirlas.</p>
+    </header>
+
+    <!-- Registration + Hash viewer -->
+    <div class="grid">
+
+      <!-- Registration Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="icon">📝</div>
+          <h2>Registro de Usuario</h2>
+        </div>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="username">usuario</label>
+            <input type="text" id="username" placeholder="ej: mario_br" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label for="password">contraseña</label>
+            <input type="password" id="password" placeholder="ej: password123" autocomplete="off" required>
+            <div class="password-strength" id="strengthBar">
+              <div class="bar"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span>🔒</span> Registrar Cuenta
+          </button>
+          <div id="alert" style="display:none;"></div>
+        </form>
+      </div>
+
+      <!-- Hash Viewer -->
+      <div class="card">
+        <div class="card-header">
+          <div class="icon">🔑</div>
+          <h2>Hash SHA-256 en Vivo</h2>
+        </div>
+        <div class="form-group">
+          <label>texto a hashear</label>
+          <input type="text" id="liveInput" placeholder="Escribe algo..." autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>hash sha-256</label>
+          <input type="text" id="liveHash" readonly placeholder="El hash aparecerá aquí..." style="color: var(--accent-dim); font-size: 0.75rem;">
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+          ⚡ El hash se calcula en tiempo real usando la Web Crypto API del navegador. Observa cómo cualquier cambio mínimo genera un hash completamente diferente.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Users Table -->
+    <div class="grid">
+      <div class="card user-table-wrapper">
+        <div class="card-header">
+          <div class="icon">👥</div>
+          <h2>Usuarios Registrados</h2>
+        </div>
+
+        <div class="stats-bar" id="statsBar" style="display:none;">
+          <div class="stat">
+            <span class="label">Usuarios:</span>
+            <span class="value" id="statCount">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">Algoritmo:</span>
+            <span class="value">SHA-256</span>
+          </div>
+          <div class="stat">
+            <span class="label">Almacenamiento:</span>
+            <span class="value">localStorage</span>
+          </div>
+        </div>
+
+        <div class="table-container" id="tableContainer">
+          <div class="empty-state" id="emptyState">
+            <div class="icon">🔐</div>
+            <p>No hay usuarios registrados aún. ¡Registra el primero!</p>
+          </div>
+        </div>
+
+        <div class="btn-group" id="actionButtons" style="display:none;">
+          <button class="btn btn-secondary" onclick="exportUsers()">
+            <span>📥</span> Exportar users.json
+          </button>
+          <button class="btn btn-danger" onclick="clearUsers()">
+            <span>🗑️</span> Limpiar Todo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="grid">
+      <div class="card instructions">
+        <div class="card-header">
+          <div class="icon">📋</div>
+          <h2>Instrucciones del Ataque</h2>
+        </div>
+        <ol class="step-list">
+          <li>
+            <span class="step-number">1</span>
+            <div class="step-content">
+              <h3>Registrar usuarios</h3>
+              <p>Usa el formulario para registrar varios usuarios con contraseñas comunes como <code>password</code>, <code>123456</code>, <code>admin</code>, etc.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div class="step-content">
+              <h3>Exportar datos</h3>
+              <p>Haz clic en <strong>"Exportar users.json"</strong> para descargar el archivo con los hashes SHA-256.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div class="step-content">
+              <h3>Ejecutar el ataque</h3>
+              <p>Coloca <code>users.json</code> junto a los archivos del script y ejecuta:</p>
+              <p style="margin-top: 0.5rem;"><code>python3 dictionary_attack.py</code></p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">4</span>
+            <div class="step-content">
+              <h3>Analizar resultados</h3>
+              <p>El script comparará los hashes del diccionario contra los almacenados y mostrará las contraseñas descubiertas.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>🛡️ Ciberseguridad — CETYS Universidad — Demo Educativa</p>
+      <p style="margin-top: 0.5rem; font-size: 0.7rem;">Este proyecto es únicamente con fines educativos.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // ── Utilidades ──
+    async function sha256(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getUsers() {
+      const data = localStorage.getItem('dictAttackUsers');
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem('dictAttackUsers', JSON.stringify(users));
+    }
+
+    function showAlert(message, type) {
+      const alert = document.getElementById('alert');
+      alert.className = `alert alert-${type}`;
+      alert.textContent = message;
+      alert.style.display = 'flex';
+      setTimeout(() => { alert.style.display = 'none'; }, 3500);
+    }
+
+    // ── Registro ──
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const usernameInput = document.getElementById('username');
+      const passwordInput = document.getElementById('password');
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!username || !password) {
+        showAlert('⚠ Completa ambos campos.', 'warning');
+        return;
+      }
+
+      const users = getUsers();
+
+      // Verificar si el usuario ya existe
+      if (users.some(u => u.username === username)) {
+        showAlert('✗ Ese usuario ya existe.', 'error');
+        return;
+      }
+
+      // Hashear la contraseña con SHA-256
+      const hash = await sha256(password);
+
+      users.push({
+        username: username,
+        hash: hash,
+        registeredAt: new Date().toISOString()
+      });
+
+      saveUsers(users);
+      renderTable();
+      showAlert(`✓ Usuario "${username}" registrado exitosamente.`, 'success');
+
+      usernameInput.value = '';
+      passwordInput.value = '';
+      updateStrengthBar('');
+    });
+
+    // ── Hash en vivo ──
+    document.getElementById('liveInput').addEventListener('input', async (e) => {
+      const text = e.target.value;
+      const hashOutput = document.getElementById('liveHash');
+      if (text) {
+        hashOutput.value = await sha256(text);
+      } else {
+        hashOutput.value = '';
+      }
+    });
+
+    // ── Indicador de fuerza ──
+    document.getElementById('password').addEventListener('input', (e) => {
+      updateStrengthBar(e.target.value);
+    });
+
+    function updateStrengthBar(password) {
+      const bar = document.getElementById('strengthBar');
+      bar.className = 'password-strength';
+      if (!password) return;
+      if (password.length < 6) {
+        bar.classList.add('strength-weak');
+      } else if (password.length < 10 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password)) {
+        bar.classList.add('strength-medium');
+      } else if (password.length >= 10) {
+        bar.classList.add('strength-strong');
+      } else {
+        bar.classList.add('strength-weak');
+      }
+    }
+
+    // ── Tabla de usuarios ──
+    function renderTable() {
+      const users = getUsers();
+      const container = document.getElementById('tableContainer');
+      const emptyState = document.getElementById('emptyState');
+      const statsBar = document.getElementById('statsBar');
+      const actionButtons = document.getElementById('actionButtons');
+
+      if (users.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyState);
+        emptyState.style.display = 'block';
+        statsBar.style.display = 'none';
+        actionButtons.style.display = 'none';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      statsBar.style.display = 'flex';
+      actionButtons.style.display = 'flex';
+      document.getElementById('statCount').textContent = users.length;
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Usuario</th>
+              <th>Hash SHA-256</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      users.forEach((user, index) => {
+        const date = new Date(user.registeredAt).toLocaleString('es-MX');
+        html += `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHtml(user.username)}</td>
+            <td class="hash-cell">${user.hash}</td>
+            <td>${date}</td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ── Exportar ──
+    function exportUsers() {
+      const users = getUsers();
+      if (users.length === 0) return;
+
+      const blob = new Blob([JSON.stringify(users, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'users.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showAlert('📥 Archivo users.json descargado.', 'success');
+    }
+
+    // ── Limpiar ──
+    function clearUsers() {
+      if (confirm('¿Estás seguro de eliminar todos los usuarios?')) {
+        localStorage.removeItem('dictAttackUsers');
+        renderTable();
+        showAlert('🗑️ Todos los usuarios han sido eliminados.', 'warning');
+      }
+    }
+
+    // ── Init ──
+    renderTable();
+  </script>
+</body>
+</html>
